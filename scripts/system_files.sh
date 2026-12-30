@@ -68,14 +68,33 @@ ZIP_FILE=""
 if [[ "$URL" == *"drive.google.com"* || "$URL" == *"drive.usercontent.google.com"* ]]; then
   DRIVE_ID=$(python3 -c 'import sys,urllib.parse; u=urllib.parse.urlparse(sys.argv[1]); q=urllib.parse.parse_qs(u.query); print((q.get("id") or q.get("file_id") or [""])[0])' "$URL")
 
-  if [ -n "$DRIVE_ID" ]; then
-    echo "Google Drive detected. Installing downloader..."
-    python3 -m pip install --quiet --break-system-packages gdown
-
-    if python3 -m gdown -O firmware.zip "https://drive.google.com/uc?id=$DRIVE_ID"; then
-  ZIP_FILE="firmware.zip"
-fi
+  if [ -z "$DRIVE_ID" ]; then
+    echo "ERROR: Could not extract Google Drive file ID."
+    exit 1
   fi
+
+  echo "Google Drive file ID detected."
+  rm -f firmware.zip
+
+  if ! python3 -m gdown "$DRIVE_ID" -O firmware.zip; then
+    echo "ERROR: Google Drive download failed."
+    exit 1
+  fi
+
+  if [ ! -s firmware.zip ] || ! file firmware.zip | grep -qi "Zip archive"; then
+    echo "ERROR: Downloaded file is not a valid ZIP."
+    file firmware.zip || true
+    rm -f firmware.zip
+    exit 1
+  fi
+
+  ZIP_FILE="firmware.zip"
+  echo "Google Drive ZIP verified."
+
+else
+  echo "Downloading direct URL..."
+  wget -q --show-progress --content-disposition "$URL" || true
+  ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" -type f -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)
 fi
 
 if [ -z "$ZIP_FILE" ] || [ ! -f "$ZIP_FILE" ]; then
