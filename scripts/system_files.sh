@@ -62,12 +62,40 @@ if [ -z "$TARGETS" ] && [ "$WANT_SUPER_CONFIG" != "true" ] && [ "$WANT_FRAMEWORK
   exit 1
 fi
 
-echo ""; echo "[1/8] Downloading..."
-wget -q --no-check-certificate --content-disposition "$URL"
-ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -1)
-[ ! -f "$ZIP_FILE" ] && { echo "❌ Download failed"; exit 1; }
+"echo ""; echo "[1/8] Downloading..."
+ZIP_FILE=""
+
+if [[ "$URL" == *"drive.google.com"* || "$URL" == *"drive.usercontent.google.com"* ]]; then
+  DRIVE_ID=$(python3 -c 'import sys,urllib.parse; u=urllib.parse.urlparse(sys.argv[1]); q=urllib.parse.parse_qs(u.query); print((q.get("id") or q.get("file_id") or [""])[0])' "$URL")
+
+  if [ -n "$DRIVE_ID" ]; then
+    echo "Google Drive detected. Installing downloader..."
+    python3 -m pip install --quiet --break-system-packages gdown
+
+    if python3 -m gdown --fuzzy "https://drive.google.com/uc?id=$DRIVE_ID"; then
+      ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -1)
+    fi
+  fi
+fi
+
+if [ -z "$ZIP_FILE" ] || [ ! -f "$ZIP_FILE" ]; then
+  echo "Trying direct download..."
+  wget -q --show-progress --no-check-certificate --content-disposition "$URL" || true
+  ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -1)
+fi
+
+if [ -z "$ZIP_FILE" ] || [ ! -f "$ZIP_FILE" ]; then
+  echo "❌ Download failed. Check Google Drive link permissions."
+  exit 1
+fi
+
 FILESIZE=$(stat -c%s "$ZIP_FILE")
 [ "$FILESIZE" -eq 0 ] && { echo "❌ Empty file"; exit 1; }
+if ! file "$ZIP_FILE" | grep -qi "zip archive"; then
+  echo "❌ Downloaded file is not a valid ZIP:"
+  file "$ZIP_FILE"
+  exit 1
+fi
 echo "✅ Downloaded: $(numfmt --to=iec $FILESIZE)"
 
 CSC_CODE=$(echo "$ZIP_FILE" | sed 's/\.zip$//' | tr '_' '\n' | grep -E '^[A-Z]{3}$' | grep -v -E '^(COM|SAM|FAC)$' | head -1)
