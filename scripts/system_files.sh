@@ -72,9 +72,9 @@ if [[ "$URL" == *"drive.google.com"* || "$URL" == *"drive.usercontent.google.com
     echo "Google Drive detected. Installing downloader..."
     python3 -m pip install --quiet --break-system-packages gdown
 
-    if python3 -m gdown --fuzzy "https://drive.google.com/uc?id=$DRIVE_ID"; then
-      ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -1)
-    fi
+    if python3 -m gdown -O firmware.zip "https://drive.google.com/uc?id=$DRIVE_ID"; then
+  ZIP_FILE="firmware.zip"
+fi
   fi
 fi
 
