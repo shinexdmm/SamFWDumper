@@ -62,7 +62,7 @@ if [ -z "$TARGETS" ] && [ "$WANT_SUPER_CONFIG" != "true" ] && [ "$WANT_FRAMEWORK
   exit 1
 fi
 
-"echo ""; echo "[1/8] Downloading..."
+echo ""; echo "[1/8] Downloading..."
 ZIP_FILE=""
 
 if [[ "$URL" == *"drive.google.com"* || "$URL" == *"drive.usercontent.google.com"* ]]; then
